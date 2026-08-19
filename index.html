@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Gloobs - 200 NFT Layers Studio & Rabbit Art Generator</title>
+    <meta name="description" content="Generate, preview, and build whimsical hand-drawn Gloobs NFT collections featuring specialty Rabbit art and 200 unique trait layers.">
+    <link rel="stylesheet" href="style.css?v=104">
+    <!-- JSZip Library for 200 Layers ZIP Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="brand-logo">
+            <h1>The Gloobs</h1>
+            <span class="badge-tag">🐰 Rabbit Specialty Edition</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn-primary" id="btnRabbitGloob" style="background: linear-gradient(135deg, #F472B6, #F97316); color: white;">🐰 Make Rabbit Art</button>
+            <button class="btn-primary" id="btnDownloadZip" style="background: linear-gradient(135deg, #10B981, #059669); color: white;">📦 Download All 200 Layers (ZIP)</button>
+            <button class="btn-secondary" id="btnRandomize">🎲 Randomize</button>
+            <button class="btn-primary" id="btnDownloadGloob">⬇️ Download Gloob</button>
+        </div>
+    </header>
+
+    <!-- Main Studio Dashboard -->
+    <main class="app-container">
+
+        <!-- Left Sidebar: Layer Categories Nav -->
+        <aside class="glass-panel">
+            <h2 class="panel-title">Categories (200 Layers)</h2>
+            <nav class="categories-nav" id="categoryTabs">
+                <!-- Dynamically loaded via app.js -->
+            </nav>
+        </aside>
+
+        <!-- Center Stage & Trait Explorer -->
+        <section class="glass-panel">
+            <h2 class="panel-title">Layer Trait Explorer</h2>
+            <div class="traits-grid" id="traitsGrid">
+                <!-- Dynamically loaded via app.js -->
+            </div>
+        </section>
+
+        <!-- Right Panel: Live Stage Canvas & Active Traits Inspector -->
+        <aside class="glass-panel">
+            <h2 class="panel-title">Live Canvas Stage</h2>
+            
+            <div class="stage-wrapper">
+                <div class="canvas-container">
+                    <canvas id="mainStageCanvas" width="512" height="512"></canvas>
+                </div>
+            </div>
+
+            <div style="margin-top: 1.5rem;">
+                <h3 class="panel-title">Active Layers Composition</h3>
+                <div class="active-traits-list" id="activeTraitsList">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Batch Collection Generator Section -->
+    <section class="glass-panel batch-section">
+        <h2 class="panel-title">NFT Collection Generator Engine</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">
+            Generate complete random NFT artwork collections stacked with standard OpenSea ERC-721 metadata JSON attributes.
+        </p>
+
+        <div class="batch-controls">
+            <label for="batchCount" style="font-weight: 600;">Count:</label>
+            <input type="number" id="batchCount" value="10" min="1" max="100" />
+            <button class="btn-primary" id="btnGenerateBatch">⚡ Generate Collection</button>
+            <button class="btn-secondary" id="btnDownloadZipBatch" style="margin-left: 10px;">📦 Export 200 Trait Layers ZIP</button>
+        </div>
+
+        <div class="collection-gallery" id="collectionGallery">
+            <!-- Dynamically generated NFTs will appear here -->
+        </div>
+    </section>
+
+    <!-- Scripts with Cache Busters -->
+    <script src="layers.js?v=104"></script>
+    <script src="app.js?v=104"></script>
+</body>
+</html>
