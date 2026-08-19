@@ -1063,6 +1063,7 @@ function setupEventListeners() {
 
     document.getElementById("btnDownloadZip")?.addEventListener("click", downloadAllLayersZip);
     document.getElementById("btnDownloadZipBatch")?.addEventListener("click", downloadAllLayersZip);
+    document.getElementById("btnDownloadFolderZip")?.addEventListener("click", () => downloadCategoryZip(currentTab));
 }
 
 function randomizeGloob() {
@@ -1103,6 +1104,65 @@ function downloadCurrentGloob() {
     link.click();
 }
 
+// 📁 Download a single category's layers as a ZIP
+async function downloadCategoryZip(catId) {
+    if (typeof JSZip === "undefined") {
+        alert("JSZip library is loading, please try again in a second!");
+        return;
+    }
+
+    const cat = LAYER_CATEGORIES.find(c => c.id === catId);
+    if (!cat) return;
+
+    const items = GLOOBS_LAYERS_DATA[catId] || [];
+    if (items.length === 0) return;
+
+    const btn = document.getElementById("btnDownloadFolderZip");
+    if (btn) { btn.disabled = true; btn.innerText = "⏳ Rendering..."; }
+
+    const zip = new JSZip();
+    const savedTraits = Object.assign({}, activeTraits);
+
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+
+        // Temporarily override activeTraits so body layers render their own variant
+        if (catId === "04_body_color") {
+            activeTraits["04_body_color"] = item.id;
+            activeTraits["03_body_shape"] = savedTraits["03_body_shape"] || "shape_standing_doodle_bunny";
+        } else if (catId === "03_body_shape") {
+            activeTraits["03_body_shape"] = item.id;
+            activeTraits["04_body_color"] = savedTraits["04_body_color"] || "color_warm_cream_tan";
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+        renderLayerOnCanvas(ctx, 512, 512, catId, item.id);
+
+        // Restore immediately after rendering
+        activeTraits["03_body_shape"] = savedTraits["03_body_shape"];
+        activeTraits["04_body_color"] = savedTraits["04_body_color"];
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        zip.file(`${item.id}.png`, blob);
+
+        if (btn) btn.innerText = `⏳ Packing (${i + 1}/${items.length})...`;
+    }
+
+    // Restore full state
+    Object.assign(activeTraits, savedTraits);
+
+    const zipBlob = await zip.generateAsync({ type: "blob" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(zipBlob);
+    link.download = `${catId}_layers.zip`;
+    link.click();
+
+    if (btn) { btn.disabled = false; btn.innerText = "📁 Download Folder ZIP"; }
+}
+
 // 📦 Download All 200 Trait Layers PNG Files packed into a ZIP Archive
 async function downloadAllLayersZip() {
     if (typeof JSZip === "undefined") {
@@ -1122,6 +1182,9 @@ async function downloadAllLayersZip() {
     const zip = new JSZip();
     let count = 0;
 
+    // Save the original active traits so we can restore after export
+    const savedTraits = Object.assign({}, activeTraits);
+
     for (const cat of LAYER_CATEGORIES) {
         const folder = zip.folder(cat.id);
         const items = GLOOBS_LAYERS_DATA[cat.id] || [];
@@ -1132,7 +1195,23 @@ async function downloadAllLayersZip() {
             canvas.height = 512;
             const ctx = canvas.getContext("2d");
 
+            // Override activeTraits so body_color & body_shape render their own variant,
+            // not whatever the user currently has selected in the UI.
+            if (cat.id === "04_body_color") {
+                activeTraits["04_body_color"] = item.id;
+                // Use a neutral default shape so the colour is clearly visible
+                activeTraits["03_body_shape"] = savedTraits["03_body_shape"] || "shape_standing_doodle_bunny";
+            } else if (cat.id === "03_body_shape") {
+                activeTraits["03_body_shape"] = item.id;
+                // Keep the currently selected colour so the shape is filled properly
+                activeTraits["04_body_color"] = savedTraits["04_body_color"] || "color_warm_cream_tan";
+            }
+
             renderLayerOnCanvas(ctx, 512, 512, cat.id, item.id);
+
+            // Restore for next iteration
+            activeTraits["03_body_shape"] = savedTraits["03_body_shape"];
+            activeTraits["04_body_color"] = savedTraits["04_body_color"];
 
             const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
             folder.file(`${item.id}.png`, blob);
@@ -1144,6 +1223,10 @@ async function downloadAllLayersZip() {
 
     updateBtnText("📦 Creating ZIP File...");
     const zipBlob = await zip.generateAsync({ type: "blob" });
+
+    // Fully restore the UI state after export
+    Object.assign(activeTraits, savedTraits);
+    renderMainStage();
 
     const link = document.createElement("a");
     link.href = URL.createObjectURL(zipBlob);

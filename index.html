@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Gloobs - 200 NFT Layers Studio & Rabbit Art Generator</title>
     <meta name="description" content="Generate, preview, and build whimsical hand-drawn Gloobs NFT collections featuring specialty Rabbit art and 200 unique trait layers.">
-    <link rel="stylesheet" href="style.css?v=104">
+    <link rel="stylesheet" href="style.css?v=105">
     <!-- JSZip Library for 200 Layers ZIP Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
@@ -38,7 +38,10 @@
 
         <!-- Center Stage & Trait Explorer -->
         <section class="glass-panel">
-            <h2 class="panel-title">Layer Trait Explorer</h2>
+            <div class="explorer-header">
+                <h2 class="panel-title" style="margin:0">Layer Trait Explorer</h2>
+                <button class="btn-folder-zip" id="btnDownloadFolderZip" title="Download all layers in the current category as a ZIP">📁 Download Folder ZIP</button>
+            </div>
             <div class="traits-grid" id="traitsGrid">
                 <!-- Dynamically loaded via app.js -->
             </div>
@@ -84,7 +87,7 @@
     </section>
 
     <!-- Scripts with Cache Busters -->
-    <script src="layers.js?v=104"></script>
-    <script src="app.js?v=104"></script>
+    <script src="layers.js?v=105"></script>
+    <script src="app.js?v=105"></script>
 </body>
 </html>
