@@ -1478,6 +1478,10 @@ function initAnimatedTraitsGrid() {
 
                 const sel = document.getElementById("animPresetSelect");
                 if (sel) sel.value = animPreset;
+            } else if (animCurrentTab === "03_body_shape") {
+                animCharacterMotion = "auto";
+                const mSel = document.getElementById("animCharacterMotionSelect");
+                if (mSel) mSel.value = "auto";
             }
 
             document.querySelectorAll("#animatedTraitsGrid .trait-card").forEach(c => c.classList.remove("selected"));
