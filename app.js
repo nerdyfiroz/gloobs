@@ -1725,7 +1725,7 @@ function downloadAnimatedSnapshot() {
     link.click();
 }
 
-// 🎬 Generate Collection of Live Animated Gloobs with WebM Video Downloads
+// 🎬 Generate Collection of Live Animated Gloobs with Unique Motion & Particle FX
 function generateAnimatedBatchCollection() {
     const countInput = document.getElementById("animBatchCount");
     const count = parseInt(countInput ? countInput.value : 6) || 6;
@@ -1734,12 +1734,50 @@ function generateAnimatedBatchCollection() {
 
     gallery.innerHTML = "";
 
+    const motionTypes = ["float", "pulse", "wiggle", "bounce", "sway"];
+    const fxPresets = ["sparkles", "carrots", "bubbles", "neon_pulse", "matrix", "rainbow", "flames"];
+    const presetLabels = {
+        sparkles: "✨ Sparkles",
+        carrots: "🥕 Carrots",
+        bubbles: "🫧 Bubbles",
+        neon_pulse: "⚡ Neon Pulse",
+        matrix: "🌧 Matrix Code",
+        rainbow: "🌈 Rainbow Glow",
+        flames: "🔥 Fiery Flames"
+    };
+
     for (let i = 1; i <= count; i++) {
         const tokenTraits = {};
         LAYER_CATEGORIES.forEach(cat => {
             const items = GLOOBS_LAYERS_DATA[cat.id];
             tokenTraits[cat.id] = items[Math.floor(Math.random() * items.length)].id;
         });
+
+        // Pick distinct motion FX, preset, and speed for THIS specific NFT
+        const itemMotion = motionTypes[(i - 1) % motionTypes.length];
+        const itemFx = fxPresets[(i - 1) % fxPresets.length];
+        const itemSpeed = 0.7 + Math.random() * 0.9; // Unique speed
+
+        // Create isolated local particle system state for this mini canvas
+        const localSparkles = Array.from({ length: 12 }, () => ({
+            x: Math.random() * 256, y: Math.random() * 256,
+            size: Math.random() * 4 + 2, speed: Math.random() * 1.2 + 0.4, alpha: Math.random()
+        }));
+        const localCarrots = Array.from({ length: 6 }, () => ({
+            x: Math.random() * 256, y: Math.random() * 256,
+            rot: Math.random() * Math.PI * 2, rotSpeed: (Math.random() - 0.5) * 0.05, speed: Math.random() * 1 + 0.3
+        }));
+        const localBubbles = Array.from({ length: 8 }, () => ({
+            x: Math.random() * 256, y: Math.random() * 256,
+            radius: Math.random() * 6 + 4, speed: Math.random() * 1 + 0.4, wobble: Math.random() * Math.PI
+        }));
+        const localFlames = Array.from({ length: 12 }, () => ({
+            x: 128 + (Math.random() - 0.5) * 110, y: 190 + Math.random() * 30,
+            radius: Math.random() * 10 + 4, vy: Math.random() * 1.5 + 0.8, alpha: 1
+        }));
+        const localMatrixDrops = Array.from({ length: 12 }, (_, idx) => ({
+            x: idx * 22, y: Math.random() * 256, speed: Math.random() * 3 + 1.5
+        }));
 
         const card = document.createElement("div");
         card.className = "nft-card";
@@ -1752,28 +1790,96 @@ function generateAnimatedBatchCollection() {
         const info = document.createElement("div");
         info.className = "nft-info";
         info.innerHTML = `
-            <h4>Animated #${i}</h4>
+            <div>
+                <h4>Animated #${i}</h4>
+                <span style="font-size:0.7rem; color: var(--accent-pink); font-weight:700;">${presetLabels[itemFx]} • ${itemMotion.toUpperCase()}</span>
+            </div>
             <button id="btnDlAnimBatch_${i}">🎬 Download WebM</button>
         `;
         card.appendChild(info);
         gallery.appendChild(card);
 
-        // Run independent mini animation loop for card canvas
+        // Run independent mini animation loop for card canvas with unique motion & FX
         const ctx = cvs.getContext("2d");
         let localTime = Math.random() * 10;
 
         function renderCardFrame() {
-            localTime += 0.03;
+            localTime += 0.03 * itemSpeed;
             ctx.clearRect(0, 0, 256, 256);
 
-            // Render BG
+            // 1. Render Background
             renderLayerOnCanvas(ctx, 256, 256, "01_background", tokenTraits["01_background"]);
 
-            // Motion transform
+            // 2. Render Unique Local Particle FX
             ctx.save();
-            const offsetY = Math.sin(localTime * 2.5) * 6;
+            if (itemFx === "sparkles") {
+                localSparkles.forEach(p => {
+                    p.y -= p.speed * itemSpeed;
+                    if (p.y < 0) p.y = 256;
+                    p.alpha += 0.04;
+                    ctx.fillStyle = `rgba(253, 224, 71, ${Math.abs(Math.sin(p.alpha))})`;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                });
+            } else if (itemFx === "carrots") {
+                localCarrots.forEach(c => {
+                    c.y -= c.speed * itemSpeed; c.rot += c.rotSpeed;
+                    if (c.y < -15) c.y = 270;
+                    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+                    ctx.font = "14px sans-serif"; ctx.fillText("🥕", -7, 7); ctx.restore();
+                });
+            } else if (itemFx === "bubbles") {
+                localBubbles.forEach(b => {
+                    b.y -= b.speed * itemSpeed; b.wobble += 0.05;
+                    if (b.y < -10) b.y = 266;
+                    ctx.fillStyle = "rgba(147, 197, 253, 0.3)"; ctx.strokeStyle = "#FFF"; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.arc(b.x + Math.sin(b.wobble) * 8, b.y, b.radius, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                });
+            } else if (itemFx === "neon_pulse") {
+                const rad = 85 + Math.sin(localTime * 2.5) * 12;
+                ctx.strokeStyle = `rgba(236, 72, 153, ${0.6 + Math.sin(localTime * 3) * 0.3})`;
+                ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(128, 130, rad, 0, Math.PI * 2); ctx.stroke();
+            } else if (itemFx === "matrix") {
+                ctx.fillStyle = "#10B981"; ctx.font = "11px monospace";
+                localMatrixDrops.forEach(d => {
+                    d.y += d.speed * itemSpeed; if (d.y > 256) d.y = 0;
+                    ctx.fillText("01GLOOBS"[Math.floor(Math.random() * 8)], d.x, d.y);
+                });
+            } else if (itemFx === "rainbow") {
+                const hue = (localTime * 50) % 360;
+                ctx.fillStyle = `hsla(${hue}, 100%, 50%, 0.15)`; ctx.fillRect(0, 0, 256, 256);
+            } else if (itemFx === "flames") {
+                localFlames.forEach(f => {
+                    f.y -= f.vy * itemSpeed; f.alpha -= 0.02;
+                    if (f.alpha <= 0) { f.y = 190 + Math.random() * 30; f.x = 128 + (Math.random() - 0.5) * 110; f.alpha = 1; }
+                    ctx.fillStyle = `rgba(249, 115, 22, ${f.alpha * 0.5})`;
+                    ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2); ctx.fill();
+                });
+            }
+            ctx.restore();
+
+            // 3. Render Distinct Motion Transforms (float, pulse, wiggle, bounce, sway)
+            ctx.save();
+            let offsetY = 0;
+            let scaleFactor = 1;
+            let rotAngle = 0;
+
+            if (itemMotion === "float") {
+                offsetY = Math.sin(localTime * 2.2) * 8;
+            } else if (itemMotion === "pulse") {
+                scaleFactor = 1 + Math.sin(localTime * 3.5) * 0.04;
+            } else if (itemMotion === "wiggle") {
+                rotAngle = Math.sin(localTime * 4.5) * 0.07;
+            } else if (itemMotion === "bounce") {
+                offsetY = -Math.abs(Math.sin(localTime * 3)) * 10;
+            } else if (itemMotion === "sway") {
+                rotAngle = Math.sin(localTime * 2) * 0.05;
+                offsetY = Math.cos(localTime * 2) * 4;
+            }
+
             ctx.translate(128, 128 + offsetY);
-            ctx.scale(0.5, 0.5);
+            ctx.scale(0.5 * scaleFactor, 0.5 * scaleFactor);
+            ctx.rotate(rotAngle);
             ctx.translate(-256, -256);
 
             LAYER_CATEGORIES.forEach(cat => {
@@ -1787,20 +1893,22 @@ function generateAnimatedBatchCollection() {
         }
         requestAnimationFrame(renderCardFrame);
 
-        // Wire up download for mini canvas
+        // Wire up 1-click WebM video download for each unique animated card
         setTimeout(() => {
             const btn = document.getElementById(`btnDlAnimBatch_${i}`);
             btn?.addEventListener("click", () => {
                 const stream = cvs.captureStream(30);
-                const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                let mime = 'video/webm;codecs=vp9';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+                const rec = new MediaRecorder(stream, { mimeType: mime });
                 const chunks = [];
-                btn.innerText = "⏳ 3s...";
+                btn.innerText = "⏳ Recording...";
                 rec.ondataavailable = e => chunks.push(e.data);
                 rec.onstop = () => {
                     const blob = new Blob(chunks, { type: 'video/webm' });
                     const link = document.createElement('a');
                     link.href = URL.createObjectURL(blob);
-                    link.download = `BunBun_Animated_${i}.webm`;
+                    link.download = `BunBun_Animated_${i}_${itemFx}.webm`;
                     link.click();
                     btn.innerText = "🎬 Download WebM";
                 };
@@ -1810,4 +1918,5 @@ function generateAnimatedBatchCollection() {
         }, 100);
     }
 }
+
 
