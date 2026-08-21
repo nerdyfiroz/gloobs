@@ -17,6 +17,10 @@
             <h1>The Gloobs</h1>
             <span class="badge-tag">🐰 Rabbit Specialty Edition</span>
         </div>
+        <nav class="mode-navigation">
+            <button class="nav-tab-btn active" id="tabStaticMode">🎨 Static Studio</button>
+            <button class="nav-tab-btn" id="tabAnimatedMode">✨ Animated Gloobs Studio</button>
+        </nav>
         <div class="header-actions">
             <button class="btn-primary" id="btnRabbitGloob" style="background: linear-gradient(135deg, #F472B6, #F97316); color: white;">🐰 Make Rabbit Art</button>
             <button class="btn-primary" id="btnDownloadZip" style="background: linear-gradient(135deg, #10B981, #059669); color: white;">📦 Download All 200 Layers (ZIP)</button>
@@ -25,69 +29,194 @@
         </div>
     </header>
 
-    <!-- Main Studio Dashboard -->
-    <main class="app-container">
+    <!-- SECTION 1: STATIC STUDIO VIEW -->
+    <div id="staticStudioView" class="studio-view active-view">
+        <!-- Main Studio Dashboard -->
+        <main class="app-container">
 
-        <!-- Left Sidebar: Layer Categories Nav -->
-        <aside class="glass-panel">
-            <h2 class="panel-title">Categories (200 Layers)</h2>
-            <nav class="categories-nav" id="categoryTabs">
-                <!-- Dynamically loaded via app.js -->
-            </nav>
-        </aside>
+            <!-- Left Sidebar: Layer Categories Nav -->
+            <aside class="glass-panel">
+                <h2 class="panel-title">Categories (200 Layers)</h2>
+                <nav class="categories-nav" id="categoryTabs">
+                    <!-- Dynamically loaded via app.js -->
+                </nav>
+            </aside>
 
-        <!-- Center Stage & Trait Explorer -->
-        <section class="glass-panel">
-            <div class="explorer-header">
-                <h2 class="panel-title" style="margin:0">Layer Trait Explorer</h2>
-                <button class="btn-folder-zip" id="btnDownloadFolderZip" title="Download all layers in the current category as a ZIP">📁 Download Folder ZIP</button>
+            <!-- Center Stage & Trait Explorer -->
+            <section class="glass-panel">
+                <div class="explorer-header">
+                    <h2 class="panel-title" style="margin:0">Layer Trait Explorer</h2>
+                    <button class="btn-folder-zip" id="btnDownloadFolderZip" title="Download all layers in the current category as a ZIP">📁 Download Folder ZIP</button>
+                </div>
+                <div class="traits-grid" id="traitsGrid">
+                    <!-- Dynamically loaded via app.js -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Live Stage Canvas & Active Traits Inspector -->
+            <aside class="glass-panel">
+                <h2 class="panel-title">Live Canvas Stage</h2>
+                
+                <div class="stage-wrapper">
+                    <div class="canvas-container">
+                        <canvas id="mainStageCanvas" width="512" height="512"></canvas>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <h3 class="panel-title">Active Layers Composition</h3>
+                    <div class="active-traits-list" id="activeTraitsList">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </aside>
+
+        </main>
+
+        <!-- Batch Collection Generator Section -->
+        <section class="glass-panel batch-section">
+            <h2 class="panel-title">NFT Collection Generator Engine</h2>
+            <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">
+                Generate complete random NFT artwork collections stacked with standard OpenSea ERC-721 metadata JSON attributes.
+            </p>
+
+            <div class="batch-controls">
+                <label for="batchCount" style="font-weight: 600;">Count:</label>
+                <input type="number" id="batchCount" value="10" min="1" max="100" />
+                <button class="btn-primary" id="btnGenerateBatch">⚡ Generate Collection</button>
+                <button class="btn-secondary" id="btnDownloadZipBatch" style="margin-left: 10px;">📦 Export 200 Trait Layers ZIP</button>
             </div>
-            <div class="traits-grid" id="traitsGrid">
-                <!-- Dynamically loaded via app.js -->
+
+            <div class="collection-gallery" id="collectionGallery">
+                <!-- Dynamically generated NFTs will appear here -->
             </div>
         </section>
+    </div>
 
-        <!-- Right Panel: Live Stage Canvas & Active Traits Inspector -->
-        <aside class="glass-panel">
-            <h2 class="panel-title">Live Canvas Stage</h2>
-            
-            <div class="stage-wrapper">
-                <div class="canvas-container">
-                    <canvas id="mainStageCanvas" width="512" height="512"></canvas>
-                </div>
+    <!-- SECTION 2: ANIMATED GLOOBS STUDIO VIEW -->
+    <div id="animatedStudioView" class="studio-view" style="display: none;">
+        <div class="animated-hero-banner glass-panel">
+            <div class="banner-content">
+                <span class="animated-badge">🎬 EXCLUSIVE MOTION EDITION</span>
+                <h2>✨ Animated Gloobs Studio</h2>
+                <p>Customize live motion FX, real-time particle physics, aura pulses, & character bobbing motion. Download loopable WebM videos or snapshots!</p>
             </div>
-
-            <div style="margin-top: 1.5rem;">
-                <h3 class="panel-title">Active Layers Composition</h3>
-                <div class="active-traits-list" id="activeTraitsList">
-                    <!-- Dynamically populated -->
-                </div>
+            <div class="banner-actions">
+                <button class="btn-primary btn-animated-download" id="btnDownloadAnimatedWebM" style="background: linear-gradient(135deg, #EC4899, #8B5CF6); color: white;">
+                    🎬 Download Animated Gloob (WebM Video)
+                </button>
+                <button class="btn-secondary" id="btnDownloadAnimatedSnapshot">
+                    📸 Download Snapshot (PNG)
+                </button>
             </div>
-        </aside>
-
-    </main>
-
-    <!-- Batch Collection Generator Section -->
-    <section class="glass-panel batch-section">
-        <h2 class="panel-title">NFT Collection Generator Engine</h2>
-        <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">
-            Generate complete random NFT artwork collections stacked with standard OpenSea ERC-721 metadata JSON attributes.
-        </p>
-
-        <div class="batch-controls">
-            <label for="batchCount" style="font-weight: 600;">Count:</label>
-            <input type="number" id="batchCount" value="10" min="1" max="100" />
-            <button class="btn-primary" id="btnGenerateBatch">⚡ Generate Collection</button>
-            <button class="btn-secondary" id="btnDownloadZipBatch" style="margin-left: 10px;">📦 Export 200 Trait Layers ZIP</button>
         </div>
 
-        <div class="collection-gallery" id="collectionGallery">
-            <!-- Dynamically generated NFTs will appear here -->
-        </div>
-    </section>
+        <main class="app-container animated-container">
+
+            <!-- Left Panel: Motion & Particle FX Controls -->
+            <aside class="glass-panel">
+                <h2 class="panel-title">🎬 Animation FX Engine</h2>
+                
+                <div class="anim-control-group">
+                    <label class="anim-label">✨ Motion FX Preset:</label>
+                    <select id="animPresetSelect" class="anim-select">
+                        <option value="sparkles">✨ Sparkle Doodles & Stars</option>
+                        <option value="carrots">🥕 Floating Carrots & Bounce</option>
+                        <option value="bubbles">🫧 Floating Glowing Bubbles</option>
+                        <option value="neon_pulse">⚡ Neon Ring Pulse</option>
+                        <option value="matrix">🌧 Cyber Matrix Code Rain</option>
+                        <option value="rainbow">🌈 Rainbow Aura Cycle</option>
+                        <option value="flames">🔥 Fiery Flame Flickers</option>
+                    </select>
+                </div>
+
+                <div class="anim-control-group">
+                    <label class="anim-label">🐰 Character Motion:</label>
+                    <select id="animCharacterMotionSelect" class="anim-select">
+                        <option value="float">🎈 Floating & Bobbing</option>
+                        <option value="pulse">💓 Heartbeat Pulsing</option>
+                        <option value="wiggle">💃 Wiggle Dance</option>
+                        <option value="none">🛑 Still Stand</option>
+                    </select>
+                </div>
+
+                <div class="anim-control-group">
+                    <label class="anim-label">⚡ Motion Speed: <span id="speedValueText">1.0x</span></label>
+                    <input type="range" id="animSpeedSlider" min="0.2" max="2.5" step="0.1" value="1.0" class="anim-range" />
+                </div>
+
+                <hr style="border-color: var(--border-color); margin: 1.25rem 0;" />
+
+                <h3 class="panel-title">Layer Categories</h3>
+                <nav class="categories-nav" id="animatedCategoryTabs">
+                    <!-- Loaded dynamically -->
+                </nav>
+            </aside>
+
+            <!-- Center Stage: Animated Traits Explorer -->
+            <section class="glass-panel">
+                <div class="explorer-header">
+                    <h2 class="panel-title" style="margin:0">Animated Trait Explorer</h2>
+                    <button class="btn-secondary" id="btnAnimRandomize">🎲 Randomize Animated</button>
+                </div>
+                <div class="traits-grid" id="animatedTraitsGrid">
+                    <!-- Loaded dynamically -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Live Animated Stage Canvas -->
+            <aside class="glass-panel">
+                <div class="stage-header">
+                    <h2 class="panel-title">Live Motion Stage</h2>
+                    <span class="live-rec-badge"><span class="rec-dot"></span> LIVE 60 FPS</span>
+                </div>
+                
+                <div class="stage-wrapper">
+                    <div class="canvas-container animated-canvas-glow">
+                        <canvas id="animatedStageCanvas" width="512" height="512"></canvas>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.25rem; text-align: center;">
+                    <button class="btn-primary btn-full-width" id="btnDownloadAnimatedWebMSidebar" style="background: linear-gradient(135deg, #EC4899, #8B5CF6); color: white; width: 100%; margin-bottom: 0.75rem;">
+                        🎬 Download Animated Gloob (.webm)
+                    </button>
+                    <button class="btn-secondary btn-full-width" id="btnDownloadAnimatedSnapshotSidebar" style="width: 100%;">
+                        📸 Download Snapshot (.png)
+                    </button>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <h3 class="panel-title">Active Layers Composition</h3>
+                    <div class="active-traits-list" id="animatedActiveTraitsList">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </aside>
+
+        </main>
+
+        <!-- Animated Batch Collection Generator Section -->
+        <section class="glass-panel batch-section">
+            <h2 class="panel-title">🎬 Animated NFT Collection Generator</h2>
+            <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">
+                Generate live animated NFT collections with looping motion FX & downloadable WebM animations.
+            </p>
+
+            <div class="batch-controls">
+                <label for="animBatchCount" style="font-weight: 600;">Count:</label>
+                <input type="number" id="animBatchCount" value="6" min="1" max="20" />
+                <button class="btn-primary" id="btnGenerateAnimBatch" style="background: linear-gradient(135deg, #EC4899, #8B5CF6); color: white;">⚡ Generate Animated Collection</button>
+            </div>
+
+            <div class="collection-gallery" id="animCollectionGallery">
+                <!-- Dynamically generated animated nfts -->
+            </div>
+        </section>
+    </div>
 
     <!-- Scripts with Cache Busters -->
-    <script src="layers.js?v=105"></script>
-    <script src="app.js?v=105"></script>
+    <script src="layers.js?v=106"></script>
+    <script src="app.js?v=106"></script>
 </body>
 </html>

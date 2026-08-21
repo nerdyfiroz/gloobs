@@ -19,6 +19,12 @@ document.addEventListener("DOMContentLoaded", () => {
     initTraitsGrid();
     renderMainStage();
     setupEventListeners();
+
+    // Initialize Animated Studio Engine
+    initStudioModeNavigation();
+    initAnimatedTabs();
+    initAnimatedTraitsGrid();
+    startAnimatedLoop();
 });
 
 function initTabs() {
@@ -1064,6 +1070,28 @@ function setupEventListeners() {
     document.getElementById("btnDownloadZip")?.addEventListener("click", downloadAllLayersZip);
     document.getElementById("btnDownloadZipBatch")?.addEventListener("click", downloadAllLayersZip);
     document.getElementById("btnDownloadFolderZip")?.addEventListener("click", () => downloadCategoryZip(currentTab));
+
+    // Animated Studio Event Listeners
+    document.getElementById("animPresetSelect")?.addEventListener("change", (e) => {
+        animPreset = e.target.value;
+    });
+
+    document.getElementById("animCharacterMotionSelect")?.addEventListener("change", (e) => {
+        animCharacterMotion = e.target.value;
+    });
+
+    document.getElementById("animSpeedSlider")?.addEventListener("input", (e) => {
+        animSpeed = parseFloat(e.target.value);
+        const txt = document.getElementById("speedValueText");
+        if (txt) txt.innerText = `${animSpeed.toFixed(1)}x`;
+    });
+
+    document.getElementById("btnAnimRandomize")?.addEventListener("click", randomizeAnimatedGloob);
+    document.getElementById("btnDownloadAnimatedWebM")?.addEventListener("click", () => recordAndDownloadWebM("btnDownloadAnimatedWebM"));
+    document.getElementById("btnDownloadAnimatedWebMSidebar")?.addEventListener("click", () => recordAndDownloadWebM("btnDownloadAnimatedWebMSidebar"));
+    document.getElementById("btnDownloadAnimatedSnapshot")?.addEventListener("click", downloadAnimatedSnapshot);
+    document.getElementById("btnDownloadAnimatedSnapshotSidebar")?.addEventListener("click", downloadAnimatedSnapshot);
+    document.getElementById("btnGenerateAnimBatch")?.addEventListener("click", generateAnimatedBatchCollection);
 }
 
 function randomizeGloob() {
@@ -1301,3 +1329,485 @@ function downloadSingleNft(index) {
         link.click();
     }
 }
+
+/* ==========================================================================
+   ANIMATED GLOOBS ENGINE & MOTION CANVAS RENDERING
+   ========================================================================== */
+
+let animActiveTraits = {
+    "01_background": "bg_cyber_grad",
+    "02_aura_back": "aura_sparkle_doodles",
+    "03_body_shape": "shape_standing_doodle_bunny",
+    "04_body_color": "color_warm_cream_tan",
+    "05_belly_mark": "outfit_techwear_jacket",
+    "06_mouth": "mouth_barcode_grin",
+    "07_eyes": "eyes_eyepatch_chill",
+    "08_headwear": "head_classic_black_beanie",
+    "09_handheld_accessories": "acc_boba_bubble_tea"
+};
+
+let animCurrentTab = "05_belly_mark";
+let animPreset = "sparkles";
+let animCharacterMotion = "float";
+let animSpeed = 1.0;
+let animTime = 0;
+let animFrameId = null;
+
+// Dynamic Particles & FX State
+let animSparkles = Array.from({ length: 25 }, () => ({
+    x: Math.random() * 512,
+    y: Math.random() * 512,
+    size: Math.random() * 6 + 2,
+    speed: Math.random() * 1.5 + 0.5,
+    alpha: Math.random(),
+    pulseSpeed: Math.random() * 0.05 + 0.02
+}));
+
+let animCarrots = Array.from({ length: 12 }, () => ({
+    x: Math.random() * 512,
+    y: Math.random() * 512,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.04,
+    speed: Math.random() * 1.2 + 0.4,
+    size: Math.random() * 14 + 12
+}));
+
+let animBubbles = Array.from({ length: 20 }, () => ({
+    x: Math.random() * 512,
+    y: Math.random() * 512,
+    radius: Math.random() * 12 + 6,
+    speed: Math.random() * 1.5 + 0.5,
+    wobble: Math.random() * Math.PI * 2
+}));
+
+let animFlames = Array.from({ length: 30 }, () => ({
+    x: 256 + (Math.random() - 0.5) * 220,
+    y: 380 + Math.random() * 60,
+    radius: Math.random() * 18 + 8,
+    vy: Math.random() * 2 + 1,
+    alpha: 1
+}));
+
+let animMatrixDrops = Array.from({ length: 24 }, (_, i) => ({
+    x: i * 22,
+    y: Math.random() * 512,
+    speed: Math.random() * 4 + 2,
+    chars: "01GLOOBSBUNNY10"
+}));
+
+function initStudioModeNavigation() {
+    const btnStatic = document.getElementById("tabStaticMode");
+    const btnAnimated = document.getElementById("tabAnimatedMode");
+    const viewStatic = document.getElementById("staticStudioView");
+    const viewAnimated = document.getElementById("animatedStudioView");
+
+    if (btnStatic && btnAnimated && viewStatic && viewAnimated) {
+        btnStatic.addEventListener("click", () => {
+            btnStatic.classList.add("active");
+            btnAnimated.classList.remove("active");
+            viewStatic.style.display = "block";
+            viewAnimated.style.display = "none";
+        });
+
+        btnAnimated.addEventListener("click", () => {
+            btnAnimated.classList.add("active");
+            btnStatic.classList.remove("active");
+            viewAnimated.style.display = "block";
+            viewStatic.style.display = "none";
+            
+            // Ensure animated stage starts running
+            if (!animFrameId) {
+                startAnimatedLoop();
+            }
+        });
+    }
+}
+
+function initAnimatedTabs() {
+    const tabsNav = document.getElementById("animatedCategoryTabs");
+    if (!tabsNav) return;
+    tabsNav.innerHTML = "";
+
+    LAYER_CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = `tab-btn ${cat.id === animCurrentTab ? 'active' : ''}`;
+        btn.innerHTML = `<span>${cat.name}</span> <span class="badge">${cat.count}</span>`;
+        btn.addEventListener("click", () => {
+            animCurrentTab = cat.id;
+            document.querySelectorAll("#animatedCategoryTabs .tab-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            initAnimatedTraitsGrid();
+        });
+        tabsNav.appendChild(btn);
+    });
+}
+
+function initAnimatedTraitsGrid() {
+    const grid = document.getElementById("animatedTraitsGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    const items = GLOOBS_LAYERS_DATA[animCurrentTab] || [];
+    items.forEach(item => {
+        const card = document.createElement("div");
+        const isSelected = animActiveTraits[animCurrentTab] === item.id;
+        card.className = `trait-card ${isSelected ? 'selected' : ''}`;
+
+        const cvs = document.createElement("canvas");
+        cvs.width = 128;
+        cvs.height = 128;
+        renderSingleLayerPreview(cvs, animCurrentTab, item.id);
+
+        card.appendChild(cvs);
+        const label = document.createElement("span");
+        label.className = "trait-title";
+        label.innerText = item.name;
+        card.appendChild(label);
+
+        card.addEventListener("click", () => {
+            animActiveTraits[animCurrentTab] = item.id;
+            document.querySelectorAll("#animatedTraitsGrid .trait-card").forEach(c => c.classList.remove("selected"));
+            card.classList.add("selected");
+            updateAnimatedActiveTraitsList();
+        });
+
+        grid.appendChild(card);
+    });
+}
+
+function startAnimatedLoop() {
+    const canvas = document.getElementById("animatedStageCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    function renderFrame() {
+        animTime += 0.03 * animSpeed;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Render Background layer
+        const bgCat = "01_background";
+        const bgId = animActiveTraits[bgCat] || "bg_cyber_grad";
+        renderLayerOnCanvas(ctx, 512, 512, bgCat, bgId);
+
+        // 2. Render Motion Particle FX Overlay
+        renderParticleFX(ctx, 512, 512);
+
+        // 3. Render Animated Character Stage with Transforms
+        ctx.save();
+
+        let offsetY = 0;
+        let scaleFactor = 1;
+        let rotAngle = 0;
+
+        if (animCharacterMotion === "float") {
+            offsetY = Math.sin(animTime * 2.2) * 12;
+        } else if (animCharacterMotion === "pulse") {
+            scaleFactor = 1 + Math.sin(animTime * 3) * 0.035;
+        } else if (animCharacterMotion === "wiggle") {
+            rotAngle = Math.sin(animTime * 4) * 0.05;
+        }
+
+        ctx.translate(256, 256 + offsetY);
+        ctx.scale(scaleFactor, scaleFactor);
+        ctx.rotate(rotAngle);
+        ctx.translate(-256, -256);
+
+        // Render Character Layers in z-index order (skipping 01_background)
+        LAYER_CATEGORIES.forEach(cat => {
+            if (cat.id !== "01_background") {
+                const traitId = animActiveTraits[cat.id];
+                if (traitId) {
+                    renderLayerOnCanvas(ctx, 512, 512, cat.id, traitId);
+                }
+            }
+        });
+
+        ctx.restore();
+
+        updateAnimatedActiveTraitsList();
+        animFrameId = requestAnimationFrame(renderFrame);
+    }
+
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animFrameId = requestAnimationFrame(renderFrame);
+}
+
+// Motion Particle Systems Canvas Renderer
+function renderParticleFX(ctx, w, h) {
+    ctx.save();
+
+    if (animPreset === "sparkles") {
+        animSparkles.forEach(p => {
+            p.y -= p.speed * animSpeed;
+            if (p.y < 0) p.y = h;
+            p.alpha += p.pulseSpeed;
+            const currentAlpha = Math.abs(Math.sin(p.alpha));
+
+            ctx.fillStyle = `rgba(253, 224, 71, ${currentAlpha})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Starburst cross line
+            ctx.strokeStyle = `rgba(255, 255, 255, ${currentAlpha * 0.8})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(p.x - p.size * 1.5, p.y); ctx.lineTo(p.x + p.size * 1.5, p.y);
+            ctx.moveTo(p.x, p.y - p.size * 1.5); ctx.lineTo(p.x, p.y + p.size * 1.5);
+            ctx.stroke();
+        });
+    } else if (animPreset === "carrots") {
+        animCarrots.forEach(c => {
+            c.y -= c.speed * animSpeed;
+            c.rot += c.rotSpeed * animSpeed;
+            if (c.y < -20) c.y = h + 20;
+
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.font = `${c.size}px sans-serif`;
+            ctx.fillText("🥕", -c.size / 2, c.size / 2);
+            ctx.restore();
+        });
+    } else if (animPreset === "bubbles") {
+        animBubbles.forEach(b => {
+            b.y -= b.speed * animSpeed;
+            b.wobble += 0.05 * animSpeed;
+            const xOffset = Math.sin(b.wobble) * 15;
+            if (b.y < -20) b.y = h + 20;
+
+            ctx.fillStyle = "rgba(147, 197, 253, 0.25)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(b.x + xOffset, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        });
+    } else if (animPreset === "neon_pulse") {
+        const radius = 180 + Math.sin(animTime * 2.5) * 20;
+        ctx.strokeStyle = `rgba(236, 72, 153, ${0.5 + Math.sin(animTime * 3) * 0.3})`;
+        ctx.lineWidth = 6;
+        ctx.shadowColor = "#EC4899";
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        ctx.arc(256, 260, radius, 0, Math.PI * 2);
+        ctx.stroke();
+    } else if (animPreset === "matrix") {
+        ctx.fillStyle = "#10B981";
+        ctx.font = "14px monospace";
+        animMatrixDrops.forEach(d => {
+            d.y += d.speed * animSpeed;
+            if (d.y > h) d.y = 0;
+            const char = d.chars[Math.floor(Math.random() * d.chars.length)];
+            ctx.fillText(char, d.x, d.y);
+        });
+    } else if (animPreset === "rainbow") {
+        const hue = (animTime * 60) % 360;
+        ctx.fillStyle = `hsla(${hue}, 100%, 50%, 0.12)`;
+        ctx.fillRect(0, 0, w, h);
+    } else if (animPreset === "flames") {
+        animFlames.forEach(f => {
+            f.y -= f.vy * animSpeed;
+            f.alpha -= 0.015 * animSpeed;
+            if (f.alpha <= 0) {
+                f.y = 380 + Math.random() * 60;
+                f.x = 256 + (Math.random() - 0.5) * 220;
+                f.alpha = 1;
+            }
+            ctx.fillStyle = `rgba(249, 115, 22, ${f.alpha * 0.5})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    ctx.restore();
+}
+
+function updateAnimatedActiveTraitsList() {
+    const list = document.getElementById("animatedActiveTraitsList");
+    if (!list) return;
+    list.innerHTML = "";
+
+    LAYER_CATEGORIES.forEach(cat => {
+        const item = GLOOBS_LAYERS_DATA[cat.id]?.find(i => i.id === animActiveTraits[cat.id]);
+        const row = document.createElement("div");
+        row.className = "trait-item-row";
+        row.innerHTML = `<span class="cat-label">${cat.name}:</span> <span class="trait-val">${item ? item.name : 'Default'}</span>`;
+        list.appendChild(row);
+    });
+}
+
+function randomizeAnimatedGloob() {
+    LAYER_CATEGORIES.forEach(cat => {
+        const items = GLOOBS_LAYERS_DATA[cat.id];
+        if (items && items.length > 0) {
+            const randItem = items[Math.floor(Math.random() * items.length)];
+            animActiveTraits[cat.id] = randItem.id;
+        }
+    });
+
+    initAnimatedTraitsGrid();
+}
+
+// 🎬 Record Live Canvas Stream & Download WebM Video
+async function recordAndDownloadWebM(buttonId) {
+    const canvas = document.getElementById("animatedStageCanvas");
+    if (!canvas) return;
+
+    const btn = document.getElementById(buttonId);
+    const origText = btn ? btn.innerText : "";
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = "⏳ Recording 3s Video...";
+    }
+
+    try {
+        const stream = canvas.captureStream(30); // 30 FPS stream
+        let options = { mimeType: 'video/webm;codecs=vp9' };
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            options = { mimeType: 'video/webm' };
+        }
+
+        const mediaRecorder = new MediaRecorder(stream, options);
+        const chunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) {
+                chunks.push(e.data);
+            }
+        };
+
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `BunBun_Animated_${Date.now()}.webm`;
+            link.click();
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = "✅ Download Started!";
+                setTimeout(() => { btn.innerText = origText; }, 2000);
+            }
+        };
+
+        mediaRecorder.start();
+
+        // Record for 3.2 seconds (perfect loop)
+        setTimeout(() => {
+            mediaRecorder.stop();
+        }, 3200);
+
+    } catch (err) {
+        console.error("WebM recording error:", err);
+        alert("Video recording fallback: Downloading PNG snapshot instead!");
+        downloadAnimatedSnapshot();
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = origText;
+        }
+    }
+}
+
+// 📸 Download Single Animated Canvas Frame Snapshot
+function downloadAnimatedSnapshot() {
+    const canvas = document.getElementById("animatedStageCanvas");
+    if (!canvas) return;
+
+    const link = document.createElement("a");
+    link.download = `BunBun_Animated_Snapshot_${Date.now()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+}
+
+// 🎬 Generate Collection of Live Animated Gloobs with WebM Video Downloads
+function generateAnimatedBatchCollection() {
+    const countInput = document.getElementById("animBatchCount");
+    const count = parseInt(countInput ? countInput.value : 6) || 6;
+    const gallery = document.getElementById("animCollectionGallery");
+    if (!gallery) return;
+
+    gallery.innerHTML = "";
+
+    for (let i = 1; i <= count; i++) {
+        const tokenTraits = {};
+        LAYER_CATEGORIES.forEach(cat => {
+            const items = GLOOBS_LAYERS_DATA[cat.id];
+            tokenTraits[cat.id] = items[Math.floor(Math.random() * items.length)].id;
+        });
+
+        const card = document.createElement("div");
+        card.className = "nft-card";
+
+        const cvs = document.createElement("canvas");
+        cvs.width = 256;
+        cvs.height = 256;
+        card.appendChild(cvs);
+
+        const info = document.createElement("div");
+        info.className = "nft-info";
+        info.innerHTML = `
+            <h4>Animated #${i}</h4>
+            <button id="btnDlAnimBatch_${i}">🎬 Download WebM</button>
+        `;
+        card.appendChild(info);
+        gallery.appendChild(card);
+
+        // Run independent mini animation loop for card canvas
+        const ctx = cvs.getContext("2d");
+        let localTime = Math.random() * 10;
+
+        function renderCardFrame() {
+            localTime += 0.03;
+            ctx.clearRect(0, 0, 256, 256);
+
+            // Render BG
+            renderLayerOnCanvas(ctx, 256, 256, "01_background", tokenTraits["01_background"]);
+
+            // Motion transform
+            ctx.save();
+            const offsetY = Math.sin(localTime * 2.5) * 6;
+            ctx.translate(128, 128 + offsetY);
+            ctx.scale(0.5, 0.5);
+            ctx.translate(-256, -256);
+
+            LAYER_CATEGORIES.forEach(cat => {
+                if (cat.id !== "01_background") {
+                    renderLayerOnCanvas(ctx, 512, 512, cat.id, tokenTraits[cat.id]);
+                }
+            });
+            ctx.restore();
+
+            requestAnimationFrame(renderCardFrame);
+        }
+        requestAnimationFrame(renderCardFrame);
+
+        // Wire up download for mini canvas
+        setTimeout(() => {
+            const btn = document.getElementById(`btnDlAnimBatch_${i}`);
+            btn?.addEventListener("click", () => {
+                const stream = cvs.captureStream(30);
+                const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                const chunks = [];
+                btn.innerText = "⏳ 3s...";
+                rec.ondataavailable = e => chunks.push(e.data);
+                rec.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `BunBun_Animated_${i}.webm`;
+                    link.click();
+                    btn.innerText = "🎬 Download WebM";
+                };
+                rec.start();
+                setTimeout(() => rec.stop(), 3000);
+            });
+        }, 100);
+    }
+}
+

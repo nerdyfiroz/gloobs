@@ -1,0 +1,9 @@
+# Output directories
+output/
+*.zip
+*.webm
+*.mp4
+
+# OS and temp files
+.DS_Store
+Thumbs.db

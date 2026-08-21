@@ -401,3 +401,180 @@ body {
     font-size: 0.75rem;
     cursor: pointer;
 }
+
+/* ==========================================================================
+   MODE NAVIGATION & ANIMATED STUDIO STYLES
+   ========================================================================== */
+
+.mode-navigation {
+    display: flex;
+    gap: 0.5rem;
+    background: rgba(15, 23, 42, 0.9);
+    padding: 0.3rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+}
+
+.nav-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 0.6rem 1.25rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-tab-btn:hover {
+    color: var(--text-main);
+}
+
+.nav-tab-btn.active {
+    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+}
+
+.studio-view {
+    width: 100%;
+}
+
+.animated-hero-banner {
+    margin: 1.5rem 2.5rem 0.5rem 2.5rem;
+    padding: 1.75rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(236, 72, 153, 0.25));
+    border: 1px solid rgba(236, 72, 153, 0.4);
+    border-radius: 20px;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.animated-badge {
+    background: rgba(236, 72, 153, 0.2);
+    border: 1px solid var(--accent-pink);
+    color: var(--accent-pink);
+    font-size: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+}
+
+.banner-content h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #F472B6, #C084FC);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.25rem;
+}
+
+.banner-content p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    max-width: 600px;
+}
+
+.banner-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.btn-animated-download {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 4px 16px rgba(236, 72, 153, 0.4);
+}
+
+.btn-animated-download:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(236, 72, 153, 0.6);
+}
+
+.anim-control-group {
+    margin-bottom: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.anim-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    justify-content: space-between;
+}
+
+.anim-select {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+}
+
+.anim-range {
+    accent-color: var(--accent-pink);
+    cursor: pointer;
+    height: 6px;
+    border-radius: 4px;
+}
+
+.stage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.live-rec-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid #EF4444;
+    color: #EF4444;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.rec-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #EF4444;
+    border-radius: 50%;
+    animation: pulseRed 1.2s infinite ease-in-out;
+}
+
+@keyframes pulseRed {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.animated-canvas-glow {
+    box-shadow: 0 0 30px rgba(139, 92, 246, 0.25), 0 0 10px rgba(236, 72, 153, 0.2);
+    border: 2px solid rgba(236, 72, 153, 0.3);
+    border-radius: 16px;
+}
+
+.nft-card canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #0B0F19;
+}
+
