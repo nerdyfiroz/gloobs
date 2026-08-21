@@ -151,10 +151,12 @@ function renderSingleLayerPreview(canvas, catId, traitId) {
 }
 
 // Master Canvas Drawing Engine
-function renderLayerOnCanvas(ctx, w, h, catId, traitId) {
+function renderLayerOnCanvas(ctx, w, h, catId, traitId, customTraitsMap) {
     const scale = w / 512;
     ctx.save();
     ctx.scale(scale, scale);
+
+    const currentTraits = customTraitsMap || ((document.getElementById("animatedStudioView")?.style.display !== "none") ? animActiveTraits : activeTraits);
 
     const cx = 256, cy = 290;
 
@@ -269,9 +271,10 @@ function renderLayerOnCanvas(ctx, w, h, catId, traitId) {
 
     // 03_BODY_SHAPE & 04_BODY_COLOR (30 Distinct Body Shapes)
     else if (catId === "03_body_shape" || catId === "04_body_color") {
-        const colorData = GLOOBS_LAYERS_DATA["04_body_color"].find(c => c.id === activeTraits["04_body_color"]) || { main: "#FFFFFF", sec: "#F1F5F9" };
-        const shapeId = activeTraits["03_body_shape"] || "shape_standing_doodle_bunny";
-        const headwearId = activeTraits["08_headwear"] || "";
+        const colorId = (catId === "04_body_color") ? traitId : (currentTraits["04_body_color"] || "color_warm_cream_tan");
+        const colorData = GLOOBS_LAYERS_DATA["04_body_color"].find(c => c.id === colorId) || { main: "#FFFFFF", sec: "#F1F5F9" };
+        const shapeId = (catId === "03_body_shape") ? traitId : (currentTraits["03_body_shape"] || "shape_standing_doodle_bunny");
+        const headwearId = currentTraits["08_headwear"] || "";
 
         ctx.fillStyle = colorData.main;
         ctx.strokeStyle = "#111827";
@@ -687,7 +690,7 @@ function renderLayerOnCanvas(ctx, w, h, catId, traitId) {
     // 07_EYES & EYEWEAR (25 Unique Eyes)
     else if (catId === "07_eyes") {
         const ex = 256, ey = 205;
-        const headwearId = activeTraits["08_headwear"] || "";
+        const headwearId = currentTraits["08_headwear"] || "";
 
         if (headwearId.includes("cardboard_box")) {
             ctx.fillStyle = "#111827";
