@@ -1466,6 +1466,20 @@ function initAnimatedTraitsGrid() {
 
         card.addEventListener("click", () => {
             animActiveTraits[animCurrentTab] = item.id;
+
+            // Automatically sync Motion FX preset if selecting an Aura trait
+            if (animCurrentTab === "02_aura_back") {
+                if (item.id.includes("sparkle")) animPreset = "sparkles";
+                else if (item.id.includes("carrot") || item.id.includes("egg")) animPreset = "carrots";
+                else if (item.id.includes("bubble")) animPreset = "bubbles";
+                else if (item.id.includes("ring") || item.id.includes("halo")) animPreset = "neon_pulse";
+                else if (item.id.includes("flame")) animPreset = "flames";
+                else if (item.id.includes("poison") || item.id.includes("slime") || item.id.includes("ghost")) animPreset = "matrix";
+
+                const sel = document.getElementById("animPresetSelect");
+                if (sel) sel.value = animPreset;
+            }
+
             document.querySelectorAll("#animatedTraitsGrid .trait-card").forEach(c => c.classList.remove("selected"));
             card.classList.add("selected");
             updateAnimatedActiveTraitsList();
@@ -1473,6 +1487,63 @@ function initAnimatedTraitsGrid() {
 
         grid.appendChild(card);
     });
+}
+
+// 🐰 Master Shape-Specific Custom Animation Physics Engine
+function getShapeAnimation(shapeId, time) {
+    let offsetY = 0;
+    let offsetX = 0;
+    let scaleX = 1;
+    let scaleY = 1;
+    let rotAngle = 0;
+
+    const s = shapeId || "shape_standing_doodle_bunny";
+
+    // 1. Bunny Shapes: Hop & Ear Wiggle
+    if (s === "shape_standing_doodle_bunny" || s === "shape_chubby_bun") {
+        offsetY = -Math.abs(Math.sin(time * 3.5)) * 14;
+        scaleY = 1 + Math.sin(time * 3.5) * 0.05;
+        scaleX = 1 - Math.sin(time * 3.5) * 0.04;
+        rotAngle = Math.sin(time * 3.5) * 0.04;
+    }
+    // 2. Chubby / Squish Blobs: Jelly Squish & Stretch
+    else if (["shape_classic_chubby", "shape_pudding_blob", "shape_squish_gloob", "shape_chunky_blob", "shape_bean_gloob", "shape_egg_blob"].includes(s)) {
+        scaleY = 1 + Math.sin(time * 3.2) * 0.10;
+        scaleX = 1 - Math.sin(time * 3.2) * 0.08;
+        offsetY = Math.sin(time * 3.2) * 5;
+    }
+    // 3. Drippy & Liquid Slimes: Melt & Liquid Wave Flow
+    else if (["shape_tall_drippy", "shape_melted_puddle", "shape_dripping_blob", "shape_liquid_flow", "shape_swirl_slime"].includes(s)) {
+        offsetY = Math.sin(time * 1.8) * 7;
+        rotAngle = Math.sin(time * 2.5) * 0.09;
+        scaleY = 1 + Math.sin(time * 2) * 0.06;
+        scaleX = 1 + Math.cos(time * 2) * 0.05;
+    }
+    // 4. Ghost / Jellyfish / Flying Shapes: Floating Hover & Drift
+    else if (["shape_floating_jellyfish", "shape_ghostly_blob", "shape_cloud_slime", "shape_blob_wings"].includes(s)) {
+        offsetY = Math.sin(time * 1.5) * 16;
+        offsetX = Math.cos(time * 1.2) * 9;
+        rotAngle = Math.sin(time * 1.5) * 0.05;
+    }
+    // 5. Monster / Spiked Slimes: Stomp & Tremble Shake
+    else if (["shape_spiked_slime", "shape_monster_blob", "shape_horned_blob", "shape_pumpkin_gloob"].includes(s)) {
+        offsetY = -Math.abs(Math.sin(time * 4.5)) * 8;
+        scaleX = 1 + Math.sin(time * 6) * 0.04;
+        rotAngle = Math.sin(time * 12) * 0.025;
+    }
+    // 6. Tentacle / Tailed / Arm Blobs: Tentacle Wave Sway
+    else if (["shape_tentacle_bottom", "shape_blob_tail", "shape_blob_arms", "shape_starfish_blob", "shape_sprout_blob"].includes(s)) {
+        rotAngle = Math.sin(time * 2.8) * 0.09;
+        offsetY = Math.sin(time * 2) * 8;
+        scaleX = 1 + Math.sin(time * 2.8) * 0.03;
+    }
+    // 7. Cube / Pyramid / Stacked Shapes: Robotic Step Hover
+    else {
+        offsetY = Math.sin(time * 2) * 9;
+        scaleY = 1 + Math.sin(time * 2) * 0.03;
+    }
+
+    return { offsetY, offsetX, scaleX, scaleY, rotAngle };
 }
 
 function startAnimatedLoop() {
@@ -1493,23 +1564,35 @@ function startAnimatedLoop() {
         // 2. Render Motion Particle FX Overlay
         renderParticleFX(ctx, 512, 512);
 
-        // 3. Render Animated Character Stage with Transforms
+        // 3. Render Animated Character Stage with Shape-Customized Transforms
         ctx.save();
 
         let offsetY = 0;
-        let scaleFactor = 1;
+        let offsetX = 0;
+        let scaleX = 1;
+        let scaleY = 1;
         let rotAngle = 0;
 
-        if (animCharacterMotion === "float") {
-            offsetY = Math.sin(animTime * 2.2) * 12;
+        const currentShape = animActiveTraits["03_body_shape"] || "shape_standing_doodle_bunny";
+        const shapeAnim = getShapeAnimation(currentShape, animTime);
+
+        if (!animCharacterMotion || animCharacterMotion === "auto") {
+            // Apply shape's native custom animation
+            offsetY = shapeAnim.offsetY;
+            offsetX = shapeAnim.offsetX;
+            scaleX = shapeAnim.scaleX;
+            scaleY = shapeAnim.scaleY;
+            rotAngle = shapeAnim.rotAngle;
+        } else if (animCharacterMotion === "float") {
+            offsetY = Math.sin(animTime * 2.2) * 14;
         } else if (animCharacterMotion === "pulse") {
-            scaleFactor = 1 + Math.sin(animTime * 3) * 0.035;
+            scaleX = scaleY = 1 + Math.sin(animTime * 3) * 0.04;
         } else if (animCharacterMotion === "wiggle") {
-            rotAngle = Math.sin(animTime * 4) * 0.05;
+            rotAngle = Math.sin(animTime * 4) * 0.06;
         }
 
-        ctx.translate(256, 256 + offsetY);
-        ctx.scale(scaleFactor, scaleFactor);
+        ctx.translate(256 + offsetX, 256 + offsetY);
+        ctx.scale(scaleX, scaleY);
         ctx.rotate(rotAngle);
         ctx.translate(-256, -256);
 
@@ -1518,7 +1601,16 @@ function startAnimatedLoop() {
             if (cat.id !== "01_background") {
                 const traitId = animActiveTraits[cat.id];
                 if (traitId) {
-                    renderLayerOnCanvas(ctx, 512, 512, cat.id, traitId);
+                    // Natural eye blink physics: close eyes for 150ms every 3 seconds
+                    const blinkCycle = animTime % 3.0;
+                    if (cat.id === "07_eyes" && blinkCycle > 2.85) {
+                        ctx.fillStyle = "#1E293B";
+                        ctx.lineWidth = 4; ctx.strokeStyle = "#000";
+                        ctx.beginPath(); ctx.ellipse(225, 235, 14, 2, 0, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.ellipse(287, 235, 14, 2, 0, 0, Math.PI * 2); ctx.stroke();
+                    } else {
+                        renderLayerOnCanvas(ctx, 512, 512, cat.id, traitId);
+                    }
                 }
             }
         });
@@ -1648,6 +1740,18 @@ function randomizeAnimatedGloob() {
             animActiveTraits[cat.id] = randItem.id;
         }
     });
+
+    const presets = ["sparkles", "carrots", "bubbles", "neon_pulse", "matrix", "rainbow", "flames"];
+    const motions = ["float", "pulse", "wiggle", "none"];
+
+    animPreset = presets[Math.floor(Math.random() * presets.length)];
+    animCharacterMotion = motions[Math.floor(Math.random() * motions.length)];
+
+    const pSel = document.getElementById("animPresetSelect");
+    if (pSel) pSel.value = animPreset;
+
+    const mSel = document.getElementById("animCharacterMotionSelect");
+    if (mSel) mSel.value = animCharacterMotion;
 
     initAnimatedTraitsGrid();
 }
@@ -1858,27 +1962,18 @@ function generateAnimatedBatchCollection() {
             }
             ctx.restore();
 
-            // 3. Render Distinct Motion Transforms (float, pulse, wiggle, bounce, sway)
+            // 3. Render Distinct Motion Transforms tailored to this NFT's unique base shape!
             ctx.save();
-            let offsetY = 0;
-            let scaleFactor = 1;
-            let rotAngle = 0;
+            const shapeAnim = getShapeAnimation(tokenTraits["03_body_shape"], localTime);
 
-            if (itemMotion === "float") {
-                offsetY = Math.sin(localTime * 2.2) * 8;
-            } else if (itemMotion === "pulse") {
-                scaleFactor = 1 + Math.sin(localTime * 3.5) * 0.04;
-            } else if (itemMotion === "wiggle") {
-                rotAngle = Math.sin(localTime * 4.5) * 0.07;
-            } else if (itemMotion === "bounce") {
-                offsetY = -Math.abs(Math.sin(localTime * 3)) * 10;
-            } else if (itemMotion === "sway") {
-                rotAngle = Math.sin(localTime * 2) * 0.05;
-                offsetY = Math.cos(localTime * 2) * 4;
-            }
+            let offsetY = shapeAnim.offsetY * 0.6;
+            let offsetX = shapeAnim.offsetX * 0.6;
+            let scaleX = shapeAnim.scaleX;
+            let scaleY = shapeAnim.scaleY;
+            let rotAngle = shapeAnim.rotAngle;
 
-            ctx.translate(128, 128 + offsetY);
-            ctx.scale(0.5 * scaleFactor, 0.5 * scaleFactor);
+            ctx.translate(128 + offsetX, 128 + offsetY);
+            ctx.scale(0.5 * scaleX, 0.5 * scaleY);
             ctx.rotate(rotAngle);
             ctx.translate(-256, -256);
 
