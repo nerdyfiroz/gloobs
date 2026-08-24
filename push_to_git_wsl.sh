@@ -22,13 +22,14 @@ git remote set-url origin git@github.com:nerdyfiroz/gloobs.git 2>/dev/null || gi
 git rm -r --cached output/ 2>/dev/null || true
 git rm -r --cached "*.zip" 2>/dev/null || true
 
-# Stage code files (.gitignore handles output/)
+# Stage code files (.gitignore handles output/ and node_modules/)
 echo "📦 Staging source code files..."
-git add .gitignore index.html style.css app.js layers.js push_to_git_wsl.sh push_to_git.ps1 generate_collection.py
+git add .
 
 # Commit
-echo "✍️ Committing..."
-git commit -m "Add Animated Gloobs Studio section with live motion engine & WebM recorder" 2>/dev/null || echo "Working tree clean."
+COMMIT_MSG="${1:-Update NFT supply to 2222 and launch chain to Inkonchain}"
+echo "✍️ Committing ($COMMIT_MSG)..."
+git commit -m "$COMMIT_MSG" 2>/dev/null || echo "Working tree clean."
 
 # Push to main
 echo "🚀 Pushing code to GitHub..."

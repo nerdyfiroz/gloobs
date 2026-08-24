@@ -33,7 +33,7 @@ CANVAS_SIZE     = (512, 512)
 
 COLLECTION_NAME = "The Gloobs"
 COLLECTION_DESC = (
-    "The Gloobs is a collection of 10,000 unique hand-drawn generative NFTs "
+    "The Gloobs is a collection of 2,222 unique hand-drawn generative NFTs "
     "living on the blockchain. Each Gloob is a whimsical slime creature built "
     "from 200 hand-crafted trait layers — no two are alike."
 )
@@ -472,8 +472,8 @@ if __name__ == "__main__":
         description="Gloobs NFT Collection Generator — 10,000 Unique Tokens"
     )
     parser.add_argument(
-        "--count", type=int, default=10000,
-        help="Number of NFTs to generate (default: 10000)"
+        "--count", type=int, default=2222,
+        help="Number of NFTs to generate (default: 2222)"
     )
     parser.add_argument(
         "--output", type=str, default=DEFAULT_OUTPUT,
